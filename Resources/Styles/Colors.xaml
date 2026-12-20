@@ -28,6 +28,23 @@
     <Color x:Key="Gray900">#212121</Color>
     <Color x:Key="Gray950">#141414</Color>
 
+    <!-- Movie Recommender: cinematic dark palette -->
+    <Color x:Key="CineBackground">#0D0E13</Color>
+    <Color x:Key="CineSurface">#16181F</Color>
+    <Color x:Key="CineSurfaceRaised">#20232C</Color>
+    <Color x:Key="CineLine">#2B2F3A</Color>
+    <Color x:Key="CineText">#F4F1EA</Color>
+    <Color x:Key="CineMuted">#9EA1AF</Color>
+    <Color x:Key="CineFaint">#6B6F7D</Color>
+    <Color x:Key="CineAccent">#F5B544</Color>
+    <Color x:Key="CineAccentHover">#FFC65E</Color>
+    <Color x:Key="CineAccentPressed">#DDA032</Color>
+    <Color x:Key="CineAccentSoft">#33291A</Color>
+    <Color x:Key="CineOnAccent">#1A1206</Color>
+    <Color x:Key="CineErrorSurface">#2A1517</Color>
+    <Color x:Key="CineErrorLine">#5A2A2E</Color>
+    <Color x:Key="CineErrorText">#FFB4AB</Color>
+
     <SolidColorBrush x:Key="PrimaryBrush" Color="{StaticResource Primary}"/>
     <SolidColorBrush x:Key="SecondaryBrush" Color="{StaticResource Secondary}"/>
     <SolidColorBrush x:Key="TertiaryBrush" Color="{StaticResource Tertiary}"/>

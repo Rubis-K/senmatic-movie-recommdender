@@ -1,116 +1,407 @@
 ﻿<?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:local="clr-namespace:MauiApp1"
              x:Class="MauiApp1.MainPage"
-             BackgroundColor="#F9F9F9"
-             Title="">
+             BackgroundColor="{StaticResource CineBackground}"
+             Shell.NavBarIsVisible="False"
+             Title="Movie Recommender">
 
-    <ScrollView>
-        <VerticalStackLayout Padding="20" Spacing="15">
+    <ContentPage.Resources>
+        <ResourceDictionary>
 
-            <!-- Title -->
-            <Label Text="Movie Recommender"
-                   FontSize="28"
-                   FontAttributes="Bold"
-                   TextColor="#845BFF"/>
+            <!-- Section label: small, spaced, uppercase -->
+            <Style x:Key="SectionLabel" TargetType="Label">
+                <Setter Property="FontFamily" Value="OpenSansSemibold" />
+                <Setter Property="FontSize" Value="11" />
+                <Setter Property="CharacterSpacing" Value="1.6" />
+                <Setter Property="TextTransform" Value="Uppercase" />
+                <Setter Property="TextColor" Value="{StaticResource CineMuted}" />
+            </Style>
 
-            <!-- Input area -->
-            <Frame CornerRadius="20"
-                   BackgroundColor="#C5CDFB"
-                   Padding="15"
-                   HasShadow="False">
+            <!-- Primary call to action -->
+            <Style x:Key="PrimaryButton" TargetType="Button">
+                <Setter Property="FontFamily" Value="OpenSansSemibold" />
+                <Setter Property="FontSize" Value="16" />
+                <Setter Property="HeightRequest" Value="54" />
+                <Setter Property="CornerRadius" Value="16" />
+                <Setter Property="BorderWidth" Value="0" />
+                <Setter Property="TextColor" Value="{StaticResource CineOnAccent}" />
+                <Setter Property="BackgroundColor" Value="{StaticResource CineAccent}" />
+                <Setter Property="VisualStateManager.VisualStateGroups">
+                    <VisualStateGroupList>
+                        <VisualStateGroup x:Name="CommonStates">
+                            <VisualState x:Name="Normal" />
+                            <VisualState x:Name="PointerOver">
+                                <VisualState.Setters>
+                                    <Setter Property="BackgroundColor" Value="{StaticResource CineAccentHover}" />
+                                </VisualState.Setters>
+                            </VisualState>
+                            <VisualState x:Name="Pressed">
+                                <VisualState.Setters>
+                                    <Setter Property="BackgroundColor" Value="{StaticResource CineAccentPressed}" />
+                                    <Setter Property="Scale" Value="0.98" />
+                                </VisualState.Setters>
+                            </VisualState>
+                            <VisualState x:Name="Disabled">
+                                <VisualState.Setters>
+                                    <Setter Property="BackgroundColor" Value="{StaticResource CineSurfaceRaised}" />
+                                    <Setter Property="TextColor" Value="{StaticResource CineMuted}" />
+                                </VisualState.Setters>
+                            </VisualState>
+                        </VisualStateGroup>
+                    </VisualStateGroupList>
+                </Setter>
+            </Style>
+
+            <!-- Quick suggestion chips -->
+            <Style x:Key="SuggestionButton" TargetType="Button">
+                <Setter Property="FontFamily" Value="OpenSansRegular" />
+                <Setter Property="FontSize" Value="13" />
+                <Setter Property="HeightRequest" Value="36" />
+                <Setter Property="MinimumHeightRequest" Value="36" />
+                <Setter Property="Padding" Value="14,0" />
+                <Setter Property="Margin" Value="0,0,8,8" />
+                <Setter Property="CornerRadius" Value="18" />
+                <Setter Property="BorderWidth" Value="1" />
+                <Setter Property="BorderColor" Value="{StaticResource CineLine}" />
+                <Setter Property="TextColor" Value="{StaticResource CineText}" />
+                <Setter Property="BackgroundColor" Value="{StaticResource CineSurfaceRaised}" />
+                <Setter Property="VisualStateManager.VisualStateGroups">
+                    <VisualStateGroupList>
+                        <VisualStateGroup x:Name="CommonStates">
+                            <VisualState x:Name="Normal" />
+                            <VisualState x:Name="PointerOver">
+                                <VisualState.Setters>
+                                    <Setter Property="BorderColor" Value="{StaticResource CineAccent}" />
+                                </VisualState.Setters>
+                            </VisualState>
+                            <VisualState x:Name="Pressed">
+                                <VisualState.Setters>
+                                    <Setter Property="BackgroundColor" Value="{StaticResource CineAccentSoft}" />
+                                </VisualState.Setters>
+                            </VisualState>
+                            <VisualState x:Name="Disabled" />
+                        </VisualStateGroup>
+                    </VisualStateGroupList>
+                </Setter>
+            </Style>
+
+            <!-- Small metadata tag on a movie card -->
+            <Style x:Key="TagBorder" TargetType="Border">
+                <Setter Property="Padding" Value="9,3" />
+                <Setter Property="StrokeThickness" Value="0" />
+                <Setter Property="StrokeShape" Value="RoundRectangle 10" />
+                <Setter Property="BackgroundColor" Value="{StaticResource CineSurfaceRaised}" />
+            </Style>
+            <Style x:Key="TagLabel" TargetType="Label">
+                <Setter Property="FontFamily" Value="OpenSansSemibold" />
+                <Setter Property="FontSize" Value="11" />
+                <Setter Property="CharacterSpacing" Value="0.6" />
+                <Setter Property="TextTransform" Value="Uppercase" />
+                <Setter Property="TextColor" Value="{StaticResource CineMuted}" />
+            </Style>
+
+        </ResourceDictionary>
+    </ContentPage.Resources>
+
+    <!--
+        The whole page is one CollectionView: the search form is its Header,
+        so results scroll naturally and stay virtualized (no CollectionView
+        nested inside a ScrollView).
+    -->
+    <CollectionView x:Name="MoviesListView"
+                    SelectionMode="None"
+                    BackgroundColor="Transparent">
+
+        <CollectionView.ItemsLayout>
+            <GridItemsLayout x:Name="ResultsLayout"
+                             Orientation="Vertical"
+                             Span="1"
+                             HorizontalItemSpacing="14"
+                             VerticalItemSpacing="14" />
+        </CollectionView.ItemsLayout>
+
+        <!-- ============================ HEADER ============================ -->
+        <CollectionView.Header>
+            <VerticalStackLayout x:Name="HeaderContent"
+                                 Padding="0,36,0,20"
+                                 Spacing="24">
+
+                <!-- Brand -->
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                    <Border WidthRequest="40"
+                            HeightRequest="40"
+                            StrokeThickness="0"
+                            StrokeShape="RoundRectangle 12"
+                            BackgroundColor="{StaticResource CineAccent}">
+                        <Label Text="▶"
+                               FontSize="16"
+                               TextColor="{StaticResource CineOnAccent}"
+                               HorizontalOptions="Center"
+                               VerticalOptions="Center"
+                               Margin="2,0,0,0" />
+                    </Border>
+                    <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="0">
+                        <Label Text="Movie Recommender"
+                               FontFamily="OpenSansSemibold"
+                               FontSize="18"
+                               TextColor="{StaticResource CineText}" />
+                        <Label Text="Semantic search · mood aware"
+                               FontSize="12"
+                               TextColor="{StaticResource CineMuted}" />
+                    </VerticalStackLayout>
+                </Grid>
+
+                <!-- Hero -->
                 <VerticalStackLayout Spacing="10">
-                    <Label Text="What you want to watch?"
-                           FontSize="16"
-                           Padding="8,0,0,0"
-                           TextColor="#837483"/>
-                    <Entry x:Name="QueryEntry"
-                           Placeholder="Describe what you want to watch..."
-                           PlaceholderColor="#837483"
-                           TextColor="#222222"
-                           Focused="OnEntryFocused"
-                           Unfocused="OnEntryUnfocused"
-                           BackgroundColor="White"
-                           HeightRequest="45"
-                           Margin="0"/>
-                    <Label Text="What you want to watch?"
-                           FontSize="16"
-                           Padding="8,0,0,0"
-                           TextColor="#837483"/>
-                    <HorizontalStackLayout Spacing="8">
-
-                        <Frame CornerRadius="15" BackgroundColor="White" Padding="0" HeightRequest="45" HorizontalOptions="FillAndExpand">
-                            <VerticalStackLayout Spacing="5">
-                                
-                                <Picker x:Name="CategoryPicker"
-                                        Title="Select category"
-                                        FontSize="12"
-                                        BackgroundColor="Transparent"
-                                        TextColor="#222222"
-                                        
-                                        Focused="OnPickerFocused"
-                                        Unfocused="OnPickerUnfocused"/>
-                            </VerticalStackLayout>
-                        </Frame>
-                        <Frame CornerRadius="15" BackgroundColor="White" Padding="0" HorizontalOptions="FillAndExpand">
-                            <Picker x:Name="TonePicker"
-                                    Title="Select tone"
-                                    BackgroundColor="Transparent"
-                                    TextColor="#222222"
-                                    Focused="OnPickerFocused"
-                                    Unfocused="OnPickerUnfocused"/>
-                        </Frame>
-                    </HorizontalStackLayout>
-
-                    <Button x:Name="GetMoviesButton"
-                            Text="Get Recommended"
-                            BackgroundColor="#845BFF"
-                            TextColor="White"
-                            CornerRadius="20"
-                            HeightRequest="50"
-                            Clicked="OnGetMoviesClicked"
-                            Pressed="OnButtonPressed"
-                            Released="OnButtonReleased"/>
+                    <Label FontSize="34"
+                           LineHeight="1.1"
+                           FontFamily="OpenSansSemibold"
+                           TextColor="{StaticResource CineText}">
+                        <Label.FormattedText>
+                            <FormattedString>
+                                <Span Text="Describe a feeling. " TextColor="{StaticResource CineText}" />
+                                <Span Text="We'll find the film." TextColor="{StaticResource CineAccent}" />
+                            </FormattedString>
+                        </Label.FormattedText>
+                    </Label>
+                    <Label Text="Type a plot, a vibe or a memory in your own words. Results are matched by meaning, not keywords."
+                           FontSize="15"
+                           LineHeight="1.35"
+                           TextColor="{StaticResource CineMuted}" />
                 </VerticalStackLayout>
-            </Frame>
 
-            <!-- Results -->
-            <Label Text="Results:" 
-                   FontSize="18"
-                   FontAttributes="Bold"
-                   TextColor="#845BFF"/>
+                <!-- Search card -->
+                <Border Padding="20"
+                        StrokeThickness="1"
+                        Stroke="{StaticResource CineLine}"
+                        StrokeShape="RoundRectangle 24"
+                        BackgroundColor="{StaticResource CineSurface}">
+                    <Border.Shadow>
+                        <Shadow Brush="Black" Opacity="0.35" Radius="30" Offset="0,12" />
+                    </Border.Shadow>
 
-            <CollectionView x:Name="MoviesListView" 
-                            Margin="0"
-                            SelectionMode="None">
-                <CollectionView.ItemTemplate>
-                    <DataTemplate>
-                        <Frame CornerRadius="15" 
-                               BackgroundColor="#F2F2F2"
-                               Padding="10"
-                               Margin="0,5"
-                               HasShadow="True">
-                            <HorizontalStackLayout Spacing="10">
-                                <Image Source="{Binding Poster}" 
-                                       HeightRequest="80" 
-                                       WidthRequest="60" 
-                                       Aspect="AspectFill"
-                                       VerticalOptions="Center"/>
-                                <VerticalStackLayout Spacing="5">
-                                    <Label Text="{Binding Title}" 
-                                           FontAttributes="Bold"
-                                           TextColor="#845BFF"/>
-                                    <Label Text="{Binding Description}" 
-                                           LineBreakMode="TailTruncation"
-                                           TextColor="#837483"
-                                           FontSize="14"/>
-                                </VerticalStackLayout>
+                    <VerticalStackLayout Spacing="18">
+
+                        <!-- Query -->
+                        <VerticalStackLayout Spacing="8">
+                            <Label Text="What do you want to watch?" Style="{StaticResource SectionLabel}" />
+                            <Border x:Name="QueryBorder"
+                                    Padding="14,0"
+                                    StrokeThickness="1.5"
+                                    Stroke="{StaticResource CineLine}"
+                                    StrokeShape="RoundRectangle 16"
+                                    BackgroundColor="{StaticResource CineBackground}">
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                                    <Label Text="⌕"
+                                           FontSize="22"
+                                           TextColor="{StaticResource CineMuted}"
+                                           VerticalOptions="Center" />
+                                    <Entry x:Name="QueryEntry"
+                                           Grid.Column="1"
+                                           Placeholder="e.g. a cozy mystery set in a small seaside town"
+                                           PlaceholderColor="{StaticResource CineFaint}"
+                                           TextColor="{StaticResource CineText}"
+                                           BackgroundColor="Transparent"
+                                           FontSize="16"
+                                           HeightRequest="54"
+                                           ReturnType="Search"
+                                           ClearButtonVisibility="WhileEditing"
+                                           Completed="OnQueryCompleted"
+                                           TextChanged="OnQueryTextChanged"
+                                           Focused="OnEntryFocused"
+                                           Unfocused="OnEntryUnfocused" />
+                                </Grid>
+                            </Border>
+
+                            <!-- Suggestions -->
+                            <FlexLayout x:Name="SuggestionChips"
+                                        Wrap="Wrap"
+                                        Direction="Row"
+                                        JustifyContent="Start"
+                                        Margin="0,4,0,0" />
+                        </VerticalStackLayout>
+
+                        <!-- Category -->
+                        <VerticalStackLayout Spacing="8">
+                            <Label Text="Category" Style="{StaticResource SectionLabel}" />
+                            <FlexLayout x:Name="CategoryChips" Wrap="Wrap" Direction="Row" JustifyContent="Start" />
+                        </VerticalStackLayout>
+
+                        <!-- Tone -->
+                        <VerticalStackLayout Spacing="8">
+                            <Label Text="Emotional tone" Style="{StaticResource SectionLabel}" />
+                            <FlexLayout x:Name="ToneChips" Wrap="Wrap" Direction="Row" JustifyContent="Start" />
+                        </VerticalStackLayout>
+
+                        <!-- Validation hint -->
+                        <Label x:Name="QueryHint"
+                               IsVisible="False"
+                               Text="Describe what you're in the mood for first."
+                               FontSize="13"
+                               TextColor="{StaticResource CineAccent}" />
+
+                        <!-- Action -->
+                        <Grid>
+                            <Button x:Name="GetMoviesButton"
+                                    Text="Get recommendations"
+                                    Style="{StaticResource PrimaryButton}"
+                                    Clicked="OnGetMoviesClicked" />
+                            <ActivityIndicator x:Name="LoadingIndicator"
+                                               IsRunning="False"
+                                               IsVisible="False"
+                                               Color="{StaticResource CineAccent}"
+                                               WidthRequest="22"
+                                               HeightRequest="22"
+                                               HorizontalOptions="Start"
+                                               VerticalOptions="Center"
+                                               Margin="20,0,0,0" />
+                        </Grid>
+                    </VerticalStackLayout>
+                </Border>
+
+                <!-- Error banner -->
+                <Border x:Name="ErrorBanner"
+                        IsVisible="False"
+                        Padding="16,12"
+                        StrokeThickness="1"
+                        Stroke="{StaticResource CineErrorLine}"
+                        StrokeShape="RoundRectangle 16"
+                        BackgroundColor="{StaticResource CineErrorSurface}">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                        <VerticalStackLayout Spacing="2" VerticalOptions="Center">
+                            <Label Text="Couldn't reach the recommender"
+                                   FontFamily="OpenSansSemibold"
+                                   FontSize="14"
+                                   TextColor="{StaticResource CineErrorText}" />
+                            <Label x:Name="ErrorLabel"
+                                   FontSize="13"
+                                   TextColor="{StaticResource CineErrorText}"
+                                   Opacity="0.85" />
+                        </VerticalStackLayout>
+                        <Button Grid.Column="1"
+                                Text="Try again"
+                                Style="{StaticResource SuggestionButton}"
+                                Margin="0"
+                                VerticalOptions="Center"
+                                Clicked="OnGetMoviesClicked" />
+                    </Grid>
+                </Border>
+
+                <!-- Results header -->
+                <Grid ColumnDefinitions="*,Auto" Margin="0,8,0,0">
+                    <Label Text="Recommendations"
+                           FontFamily="OpenSansSemibold"
+                           FontSize="20"
+                           TextColor="{StaticResource CineText}"
+                           VerticalOptions="Center" />
+                    <Label x:Name="ResultsCountLabel"
+                           Grid.Column="1"
+                           FontSize="13"
+                           TextColor="{StaticResource CineMuted}"
+                           VerticalOptions="Center" />
+                </Grid>
+            </VerticalStackLayout>
+        </CollectionView.Header>
+
+        <!-- ============================ EMPTY ============================ -->
+        <CollectionView.EmptyView>
+            <Border x:Name="EmptyState"
+                    Padding="24,40"
+                    StrokeThickness="1"
+                    StrokeDashArray="4,4"
+                    Stroke="{StaticResource CineLine}"
+                    StrokeShape="RoundRectangle 20"
+                    BackgroundColor="Transparent">
+                <VerticalStackLayout Spacing="8" HorizontalOptions="Center">
+                    <Label x:Name="EmptyIcon"
+                           Text="🎬"
+                           FontSize="36"
+                           HorizontalOptions="Center" />
+                    <Label x:Name="EmptyTitle"
+                           Text="Your picks will appear here"
+                           FontFamily="OpenSansSemibold"
+                           FontSize="17"
+                           TextColor="{StaticResource CineText}"
+                           HorizontalOptions="Center"
+                           HorizontalTextAlignment="Center" />
+                    <Label x:Name="EmptyMessage"
+                           Text="Describe a mood or story above, or tap one of the suggestions to get started."
+                           FontSize="14"
+                           LineHeight="1.3"
+                           MaximumWidthRequest="420"
+                           TextColor="{StaticResource CineMuted}"
+                           HorizontalOptions="Center"
+                           HorizontalTextAlignment="Center" />
+                </VerticalStackLayout>
+            </Border>
+        </CollectionView.EmptyView>
+
+        <!-- ============================ RESULT CARD ============================ -->
+        <CollectionView.ItemTemplate>
+            <DataTemplate x:DataType="local:MovieResult">
+                <Border Padding="14"
+                        StrokeThickness="1"
+                        Stroke="{StaticResource CineLine}"
+                        StrokeShape="RoundRectangle 20"
+                        BackgroundColor="{StaticResource CineSurface}">
+                    <Grid ColumnDefinitions="100,*" ColumnSpacing="16">
+
+                        <!-- Poster with placeholder behind it -->
+                        <Border WidthRequest="100"
+                                HeightRequest="150"
+                                VerticalOptions="Start"
+                                StrokeThickness="0"
+                                StrokeShape="RoundRectangle 14"
+                                BackgroundColor="{StaticResource CineSurfaceRaised}">
+                            <Grid>
+                                <Label Text="🎞"
+                                       FontSize="28"
+                                       Opacity="0.5"
+                                       HorizontalOptions="Center"
+                                       VerticalOptions="Center" />
+                                <Image Source="{Binding Poster}"
+                                       Aspect="AspectFill" />
+                            </Grid>
+                        </Border>
+
+                        <VerticalStackLayout Grid.Column="1" Spacing="8" VerticalOptions="Start">
+                            <Label Text="{Binding Title}"
+                                   FontFamily="OpenSansSemibold"
+                                   FontSize="18"
+                                   LineHeight="1.15"
+                                   MaxLines="2"
+                                   LineBreakMode="TailTruncation"
+                                   TextColor="{StaticResource CineText}" />
+
+                            <HorizontalStackLayout Spacing="6">
+                                <Border Style="{StaticResource TagBorder}" IsVisible="{Binding HasCategory}">
+                                    <Label Text="{Binding Category}" Style="{StaticResource TagLabel}" />
+                                </Border>
+                                <Border Style="{StaticResource TagBorder}"
+                                        IsVisible="{Binding HasTone}"
+                                        BackgroundColor="{StaticResource CineAccentSoft}">
+                                    <Label Text="{Binding Tone}"
+                                           Style="{StaticResource TagLabel}"
+                                           TextColor="{StaticResource CineAccent}" />
+                                </Border>
                             </HorizontalStackLayout>
-                        </Frame>
-                    </DataTemplate>
-                </CollectionView.ItemTemplate>
-            </CollectionView>
 
-        </VerticalStackLayout>
-    </ScrollView>
+                            <Label Text="{Binding Description}"
+                                   FontSize="14"
+                                   LineHeight="1.35"
+                                   MaxLines="5"
+                                   LineBreakMode="TailTruncation"
+                                   TextColor="{StaticResource CineMuted}" />
+                        </VerticalStackLayout>
+                    </Grid>
+                </Border>
+            </DataTemplate>
+        </CollectionView.ItemTemplate>
+
+        <CollectionView.Footer>
+            <BoxView HeightRequest="40" Color="Transparent" BackgroundColor="Transparent" />
+        </CollectionView.Footer>
+    </CollectionView>
 </ContentPage>
